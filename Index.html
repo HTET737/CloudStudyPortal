@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinOps to Cloud | Azure & AWS 学習ポータル</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            azure: {
+              DEFAULT: '#0078D4',
+              light: '#2B88D8',
+              dark: '#005A9E',
+              bg: 'rgba(0, 120, 212, 0.12)'
+            },
+            aws: {
+              DEFAULT: '#FF9900',
+              light: '#FFB84D',
+              dark: '#CC7A00',
+              bg: 'rgba(255, 153, 0, 0.12)'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.6);
+    }
+    /* タブ遷移アニメーション */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- トースト通知コンテナ (alertの代替) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 確認モーダル (confirmの代替) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 text-amber-500 mb-3">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">確認</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+          キャンセル
+        </button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+          実行する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モバイル用ヘッダー -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-azure to-aws flex items-center justify-center text-white font-bold shadow">
+        <i class="fa-solid fa-cloud"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-base leading-tight">WinOps to Cloud</h1>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Azure & AWS 個人学習ハブ</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" aria-label="テーマ切替">
+        <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+        <i class="fa-solid fa-moon inline dark:hidden text-slate-700"></i>
+      </button>
+      <button onclick="toggleMobileMenu()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" aria-label="メニュー">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- サイドバーナビゲーション -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transition-transform duration-200 ease-in-out">
+    <!-- ブランドロゴ -->
+    <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-azure via-indigo-500 to-aws flex items-center justify-center text-white text-lg shadow-md">
+          <i class="fa-brands fa-windows"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight">WinOps to Cloud</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Azure & AWS 学習ポータル</p>
+        </div>
+      </div>
+      <button onclick="toggleMobileMenu()" class="lg:hidden p-2 text-slate-400 hover:text-slate-600">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <!-- 全体進捗サマリーカード -->
+    <div class="p-4 mx-4 mt-4 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+      <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+        <span class="text-slate-600 dark:text-slate-300">総合学習進捗</span>
+        <span id="sidebar-total-percent" class="text-azure dark:text-sky-400 font-mono text-sm">0%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-3">
+        <div id="sidebar-total-bar" class="h-full bg-gradient-to-r from-azure to-aws transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-[11px]">
+        <div class="bg-white dark:bg-slate-900/90 p-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+          <span class="text-azure font-bold block">Azure</span>
+          <span id="sidebar-azure-stat" class="text-slate-600 dark:text-slate-300 font-mono">0/0 完了</span>
+        </div>
+        <div class="bg-white dark:bg-slate-900/90 p-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+          <span class="text-aws font-bold block">AWS</span>
+          <span id="sidebar-aws-stat" class="text-slate-600 dark:text-slate-300 font-mono">0/0 完了</span>
+        </div>
+      </div>
+      <!-- 模試サマリー表示 -->
+      <div class="mt-2 bg-white dark:bg-slate-900/90 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[11px]">
+        <span class="text-slate-500 dark:text-slate-400 font-medium"><i class="fa-solid fa-graduation-cap text-emerald-500 mr-1"></i>模試演習 / 正答率</span>
+        <span id="sidebar-exam-stat" class="font-mono font-bold text-emerald-500">0回 / --%</span>
+      </div>
+    </div>
+
+    <!-- ナビゲーションメニュー -->
+    <nav class="flex-1 px-4 py-4 space-y-1.5 overflow-y-auto">
+      <button onclick="switchTab('roadmap')" data-tab="roadmap" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+        <i class="fa-solid fa-route w-5 text-center"></i>
+        <span>学習ロードマップ & 資格</span>
+      </button>
+      <button onclick="switchTab('exam')" data-tab="exam" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+        <span class="flex items-center gap-3">
+          <i class="fa-solid fa-file-pen w-5 text-center"></i>
+          <span>模擬試験・問題演習</span>
+        </span>
+        <span id="nav-wrong-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500 text-white">0</span>
+      </button>
+      <button onclick="switchTab('matrix')" data-tab="matrix" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+        <i class="fa-solid fa-table-columns w-5 text-center"></i>
+        <span>Win / Azure / AWS 対照表</span>
+      </button>
+      <button onclick="switchTab('labs')" data-tab="labs" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+        <i class="fa-solid fa-flask w-5 text-center"></i>
+        <span>ハンズオン実践課題</span>
+      </button>
+      <button onclick="switchTab('notes')" data-tab="notes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+        <i class="fa-solid fa-terminal w-5 text-center"></i>
+        <span>チートシート & 学習メモ</span>
+      </button>
+      <button onclick="switchTab('resources')" data-tab="resources" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium transition text-left">
+        <i class="fa-solid fa-bookmark w-5 text-center"></i>
+        <span>厳選リソースリンク集</span>
+      </button>
+    </nav>
+
+    <!-- フッターユーティリティ -->
+    <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <button onclick="toggleTheme()" class="hidden lg:flex w-full items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 transition">
+        <span>表示テーマ切替</span>
+        <span class="flex items-center gap-1.5">
+          <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+          <i class="fa-solid fa-moon inline dark:hidden text-indigo-500"></i>
+          <span class="dark:hidden">ライト</span>
+          <span class="hidden dark:inline">ダーク</span>
+        </span>
+      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="exportData()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition" title="進捗とメモをJSONで保存">
+          <i class="fa-solid fa-download"></i>
+          <span>JSON保存</span>
+        </button>
+        <label class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition cursor-pointer" title="JSONから復元">
+          <i class="fa-solid fa-upload"></i>
+          <span>JSON読込</span>
+          <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)" />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- モバイルメニュー背景オーバーレイ -->
+  <div id="sidebar-overlay" onclick="toggleMobileMenu()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+  <!-- メインコンテンツエリア -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+    <!-- ==================== 1. 学習ロードマップ & 進捗トラッカー ==================== -->
+    <section id="tab-roadmap" class="tab-section fade-in space-y-6">
+      <!-- ヘッダーバナー -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-2">
+              <i class="fa-brands fa-windows"></i>
+              <span>Windows Server 経験をレバレッジする最短ルート</span>
+            </div>
+            <h2 class="text-2xl font-bold tracking-tight">学習ロードマップ & 資格トラッカー</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              オンプレミスの「AD・ファイルサーバー・Hyper-V・PowerShell・ネットワーク」の知識を軸に、AzureとAWSを体系的に攻略します。
+            </p>
+          </div>
+          <button onclick="resetProgressConfirm()" class="self-start md:self-center px-3.5 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>進捗リセット</span>
+          </button>
+        </div>
+
+        <!-- クラウド別プログレスバー -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+          <!-- Azure Progress -->
+          <div class="p-4 rounded-xl bg-azure-bg border border-azure/20">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <i class="fa-brands fa-microsoft text-azure text-lg"></i>
+                <span class="font-bold text-sm">Microsoft Azure 学習進捗</span>
+              </div>
+              <span id="azure-progress-text" class="font-mono font-bold text-sm text-azure">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/60 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="azure-progress-bar" class="h-full bg-azure transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-2">
+              <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>Windows Server / ADとの親和性が極めて高く、ハイブリッド構成から入ると理解が爆速になります。
+            </p>
+          </div>
+
+          <!-- AWS Progress -->
+          <div class="p-4 rounded-xl bg-aws-bg border border-aws/20">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <i class="fa-brands fa-aws text-aws text-lg"></i>
+                <span class="font-bold text-sm">Amazon Web Services (AWS) 学習進捗</span>
+              </div>
+              <span id="aws-progress-text" class="font-mono font-bold text-sm text-aws">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/60 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="aws-progress-bar" class="h-full bg-aws transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-2">
+              <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>VPCネットワーク設計とIAM権限モデルをまず押さえ、EC2 (Windows) や FSx で既存知識と結びつけます。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- フェーズ別ロードマップ（2カラム） -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Azure フェーズ -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full bg-azure"></span>
+              <h3 class="font-bold text-lg">Azure 実践ロードマップ</h3>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg bg-azure-bg text-azure font-semibold">Windows親和性：最高</span>
+          </div>
+          <div id="azure-roadmap-list" class="space-y-4"></div>
+        </div>
+
+        <!-- AWS フェーズ -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full bg-aws"></span>
+              <h3 class="font-bold text-lg">AWS 実践ロードマップ</h3>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-lg bg-aws-bg text-aws font-semibold">シェアNo.1・案件多数</span>
+          </div>
+          <div id="aws-roadmap-list" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- 資格取得ロードマップ -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="mb-5">
+          <h3 class="font-bold text-lg flex items-center gap-2">
+            <i class="fa-solid fa-award text-amber-500"></i>
+            <span>推奨資格トラック & 学習アドバイス</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Windowsインフラエンジニアにおすすめの取得順序です。チェックを入れて目標を管理できます。
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Azure 資格 -->
+          <div class="space-y-3">
+            <h4 class="text-sm font-bold text-azure flex items-center gap-2">
+              <i class="fa-brands fa-microsoft"></i> Microsoft Azure 資格パス
+            </h4>
+            <div id="azure-certs-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- AWS 資格 -->
+          <div class="space-y-3">
+            <h4 class="text-sm font-bold text-aws flex items-center gap-2">
+              <i class="fa-brands fa-aws"></i> AWS 認定資格パス
+            </h4>
+            <div id="aws-certs-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1.5. 模擬試験・問題演習 (Exam Simulator) ==================== -->
+    <section id="tab-exam" class="tab-section hidden fade-in space-y-6">
+      <!-- 試験スタート画面（ロビー） -->
+      <div id="exam-lobby" class="space-y-6">
+        <!-- ヘッダー＆統計サマリー -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-2">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span>実戦シナリオベース問題演習（30問＋自作問題対応）</span>
+              </div>
+              <h2 class="text-2xl font-bold tracking-tight">模擬試験・問題演習 (Exam Simulator)</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Windows Server / AD経験者が直面するハイブリッド設計・クラウド移行のシナリオ問題で実力を測定します。
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openQuestionModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-azure hover:bg-azure-dark text-white shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>自作問題を追加</span>
+              </button>
+              <button onclick="resetExamHistoryConfirm()" class="px-3.5 py-2.5 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>演習履歴リセット</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI 4カード -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-200 dark:border-slate-800">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <span class="text-xs text-slate-500 dark:text-slate-400 block">収録問題数</span>
+              <span id="exam-kpi-total" class="text-xl font-bold font-mono mt-1 block">30 問</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <span class="text-xs text-slate-500 dark:text-slate-400 block">模試受験回数</span>
+              <span id="exam-kpi-attempts" class="text-xl font-bold font-mono text-azure mt-1 block">0 回</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <span class="text-xs text-slate-500 dark:text-slate-400 block">通算正答率</span>
+              <span id="exam-kpi-accuracy" class="text-xl font-bold font-mono text-emerald-500 mt-1 block">-- %</span>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+              <span class="text-xs text-slate-500 dark:text-slate-400 block">要復習（誤答ストック）</span>
+              <span id="exam-kpi-wrong" class="text-xl font-bold font-mono text-rose-500 mt-1 block">0 問</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- コース選択 & モード設定 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- 左2カラム：試験コースカード -->
+          <div class="lg:col-span-2 space-y-4">
+            <h3 class="font-bold text-base flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-azure/15 text-azure flex items-center justify-center text-xs font-bold">1</span>
+              <span>試験コースを選択</span>
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="exam-course-cards">
+              <!-- JSで描画 -->
+            </div>
+          </div>
+
+          <!-- 右1カラム：出題モード選択＆開始ボタン -->
+          <div class="space-y-4">
+            <h3 class="font-bold text-base flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-aws/15 text-aws flex items-center justify-center text-xs font-bold">2</span>
+              <span>出題モードを選択して開始</span>
+            </h3>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="space-y-2.5">
+                <label class="block p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-azure transition has-[:checked]:border-azure has-[:checked]:bg-azure-bg">
+                  <div class="flex items-center gap-2.5">
+                    <input type="radio" name="exam-mode" value="practice" checked class="accent-azure w-4 h-4" />
+                    <span class="font-bold text-sm">練習モード（即座に解説表示）</span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 pl-6 leading-relaxed">
+                    1問回答するたびに正誤判定と詳細な技術解説・オンプレ視点の補足をすぐに確認できます。
+                  </p>
+                </label>
+
+                <label class="block p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:border-aws transition has-[:checked]:border-aws has-[:checked]:bg-aws-bg">
+                  <div class="flex items-center gap-2.5">
+                    <input type="radio" name="exam-mode" value="mock" class="accent-aws w-4 h-4" />
+                    <span class="font-bold text-sm">本番模擬試験モード（タイマー付）</span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 pl-6 leading-relaxed">
+                    制限時間カウントダウン＆「後で見直す」フラグ機能付き。終了後にスコアレポート（1000点満点換算・合格ライン700点）を表示します。
+                  </p>
+                </label>
+              </div>
+
+              <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>選択中コース:</span>
+                  <span id="selected-course-label" class="font-bold text-slate-800 dark:text-slate-200">AZ-104</span>
+                </div>
+                <button onclick="startExam()" class="w-full py-3.5 px-4 rounded-xl text-sm font-bold bg-gradient-to-r from-azure to-indigo-600 hover:opacity-95 text-white shadow-md transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-play"></i>
+                  <span>試験を開始する</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 過去の模試スコア履歴 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <h4 class="font-bold text-sm mb-3 flex items-center justify-between">
+                <span><i class="fa-solid fa-clock-rotate-left text-slate-400 mr-1.5"></i>最近の受験履歴</span>
+                <span class="text-[11px] text-slate-400 font-normal">最新5件</span>
+              </h4>
+              <div id="exam-history-list" class="space-y-2 text-xs">
+                <p class="text-slate-400 text-center py-4">まだ受験履歴がありません</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 試験実行中画面（Runner） -->
+      <div id="exam-runner" class="hidden space-y-5">
+        <!-- トップステータスバー -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span id="runner-course-badge" class="px-3 py-1 rounded-lg text-xs font-bold bg-azure-bg text-azure">AZ-104</span>
+            <span id="runner-mode-badge" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">練習モード</span>
+            <span id="runner-progress-text" class="font-mono font-bold text-sm">問題 1 / 10</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- タイマー表示（模試モード時） -->
+            <div id="runner-timer-box" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 font-mono font-bold text-sm border border-amber-500/20">
+              <i class="fa-regular fa-clock"></i>
+              <span id="runner-timer">20:00</span>
+            </div>
+            <button onclick="abortExamConfirm()" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-500 bg-slate-100 dark:bg-slate-800 transition">
+              中断して戻る
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+          <!-- 左3カラム：問題文・選択肢・解説 -->
+          <div class="lg:col-span-3 space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+              <!-- 問題メタ情報＆見直しフラグ -->
+              <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                  <span id="runner-domain-tag" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    分野タグ
+                  </span>
+                  <span id="runner-custom-tag" class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-purple-500/15 text-purple-500">自作問題</span>
+                </div>
+                <button onclick="toggleQuestionFlag()" id="runner-flag-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-500 hover:border-amber-500 hover:text-amber-500 transition flex items-center gap-1.5">
+                  <i class="fa-regular fa-flag"></i>
+                  <span>後で見直す</span>
+                </button>
+              </div>
+
+              <!-- シナリオ・問題文 -->
+              <div id="runner-question-text" class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-100">
+              </div>
+
+              <!-- 選択肢コンテナ -->
+              <div id="runner-options" class="space-y-3 pt-2">
+              </div>
+
+              <!-- 練習モード用：即時解説パネル -->
+              <div id="runner-explanation-box" class="hidden mt-5 p-5 rounded-2xl border space-y-3">
+                <div id="runner-result-banner" class="font-bold text-base flex items-center gap-2"></div>
+                <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line" id="runner-explanation-text"></div>
+                <div id="runner-winops-tip-box" class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-700 dark:text-indigo-300 leading-relaxed">
+                </div>
+              </div>
+
+              <!-- 前後ナビゲーションボタン -->
+              <div class="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="prevQuestion()" id="btn-prev-q" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-40 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-arrow-left"></i>
+                  <span>前の問題</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                  <button onclick="nextQuestion()" id="btn-next-q" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-azure hover:bg-azure-dark text-white shadow-sm transition flex items-center gap-1.5">
+                    <span>次の問題</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                  </button>
+                  <button onclick="finishExamConfirm()" id="btn-finish-exam" class="hidden px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-check-double"></i>
+                    <span>採点・終了する</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右1カラム：問題一覧ナビゲーター -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm h-fit space-y-4">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">問題一覧ナビゲーター</h4>
+            <div id="runner-palette" class="grid grid-cols-5 gap-2">
+            </div>
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-azure inline-block"></span>回答済み</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded border-2 border-amber-500 inline-block"></span>見直しフラグ</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-slate-200 dark:bg-slate-800 inline-block"></span>未回答</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 試験結果レポート画面（Result） -->
+      <div id="exam-result" class="hidden space-y-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <span id="result-pass-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2"></span>
+              <h2 class="text-2xl font-bold">模擬試験 スコアレポート</h2>
+              <p id="result-subtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-1"></p>
+            </div>
+            <div class="flex items-center gap-6 bg-slate-50 dark:bg-slate-800/70 px-6 py-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
+              <div>
+                <span class="text-xs text-slate-500 dark:text-slate-400 block">換算スコア (合格: 700)</span>
+                <span id="result-scaled-score" class="text-3xl font-extrabold font-mono text-azure">800</span>
+                <span class="text-xs text-slate-400 font-mono">/ 1000</span>
+              </div>
+              <div class="h-10 w-px bg-slate-200 dark:bg-slate-700"></div>
+              <div>
+                <span class="text-xs text-slate-500 dark:text-slate-400 block">正答数 / 正答率</span>
+                <span id="result-raw-score" class="text-xl font-bold font-mono">8 / 10 (80%)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分野別正答率バー -->
+          <div class="mt-6">
+            <h3 class="font-bold text-sm mb-3">分野別パフォーマンス分析</h3>
+            <div id="result-domain-bars" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- アクションボタン -->
+          <div class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-3">
+            <button onclick="backToExamLobby()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-azure hover:bg-azure-dark text-white transition">
+              コース選択画面へ戻る
+            </button>
+            <button onclick="retryWrongFromResult()" id="btn-retry-wrong-result" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate-right"></i>
+              <span>今回間違えた問題だけ復習する</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 全問振り返りリスト -->
+        <div class="space-y-4">
+          <h3 class="font-bold text-lg">全問解説・振り返り</h3>
+          <div id="result-review-list" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. Windowsエンジニア向け AWS vs Azure サービス対照表 ==================== -->
+    <section id="tab-matrix" class="tab-section hidden fade-in space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-bold tracking-tight">Windows Server / Azure / AWS サービス対照表</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              普段業務で使っているオンプレミス・Windows Serverの機能を起点に、両クラウドの対応サービスと設計上の違いを比較できます。
+            </p>
+          </div>
+          <!-- 検索＆フィルター -->
+          <div class="flex flex-col sm:flex-row flex-wrap gap-2.5">
+            <button onclick="toggleMatrixExpandAll()" id="btn-matrix-expand-all" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/20 transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-angles-down"></i>
+              <span>すべて詳細展開</span>
+            </button>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input type="text" id="matrix-search" oninput="renderMatrix()" placeholder="サービス名・キーワード検索..." class="w-full sm:w-64 pl-9 pr-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure focus:bg-white dark:focus:bg-slate-900 outline-none transition" />
+            </div>
+            <select id="matrix-category" onchange="renderMatrix()" class="px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none transition">
+              <option value="all">すべてのカテゴリ (全20項目)</option>
+              <option value="ID・認証">ID・認証 (AD / Entra / IAM)</option>
+              <option value="コンピューティング">コンピューティング (VM / ハイブリッド管理)</option>
+              <option value="ストレージ">ストレージ (SMBファイルサーバー / S3)</option>
+              <option value="ネットワーク">ネットワーク (VLAN / VPN / DNS)</option>
+              <option value="運用管理・自動化">運用管理・自動化 (WSUS / 監視 / Bastion)</option>
+              <option value="データベース">データベース (SQL Server)</option>
+              <option value="セキュリティ・秘密情報">セキュリティ・秘密情報 (PKI / 資格情報)</option>
+              <option value="バックアップ・DR">バックアップ・DR (VSS / レプリケーション)</option>
+              <option value="アプリ・コンテナ">アプリ・コンテナ (IIS / Serverless)</option>
+              <option value="IaC">IaC (コードによるインフラ構築)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- レスポンシブテーブル -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse min-w-[920px]">
+            <thead>
+              <tr class="bg-slate-100/90 dark:bg-slate-800/90 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <th class="p-4 w-36">カテゴリ</th>
+                <th class="p-4 w-56"><i class="fa-brands fa-windows text-sky-500 mr-1.5"></i>オンプレ / Windows</th>
+                <th class="p-4 w-60 text-azure"><i class="fa-brands fa-microsoft mr-1.5"></i>Microsoft Azure</th>
+                <th class="p-4 w-60 text-aws"><i class="fa-brands fa-aws mr-1.5"></i>Amazon Web Services</th>
+                <th class="p-4">設計・移行ポイント（タップで詳細解説）</th>
+                <th class="p-4 w-28 text-center">詳細</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="matrix-empty" class="hidden py-12 text-center text-slate-500 dark:text-slate-400">
+          <i class="fa-solid fa-filter-circle-xmark text-3xl mb-2 opacity-50"></i>
+          <p class="text-sm">条件に一致するサービスが見つかりませんでした。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ハンズオン実践課題 & 構成パターン集 ==================== -->
+    <section id="tab-labs" class="tab-section hidden fade-in space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">ハンズオン実践課題 & 構成パターン集</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Windowsサーバーエンジニアが実務で必ず直面するクラウド移行・ハイブリッド構成の演習課題です。
+          </p>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-4 py-2.5 rounded-xl">
+          <span class="text-xs text-slate-500 dark:text-slate-400">演習達成数:</span>
+          <span id="labs-completed-count" class="font-mono font-bold text-sm text-emerald-500">0 / 0</span>
+        </div>
+      </div>
+
+      <div id="labs-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+    </section>
+
+    <!-- ==================== 4. 個人用学習メモ & CLI/PowerShell チートシート ==================== -->
+    <section id="tab-notes" class="tab-section hidden fade-in space-y-6">
+      <!-- PowerShell / CLI 対照チートシート -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-bold flex items-center gap-2">
+              <i class="fa-solid fa-terminal text-emerald-500"></i>
+              <span>PowerShell & CLI クイックチートシート</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Windows標準のPowerShell感覚で使える `Az` モジュール / `AWSPowerShell` およびクロスプラットフォームCLIの比較です。
+            </p>
+          </div>
+          <div class="flex gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-start">
+            <button onclick="switchCheatsheetMode('ps')" id="btn-cs-ps" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm transition">PowerShell版</button>
+            <button onclick="switchCheatsheetMode('cli')" id="btn-cs-cli" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 transition">CLI版 (az / aws)</button>
+          </div>
+        </div>
+
+        <div id="cheatsheet-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- My Study Memo (CRUD + LocalStorage) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold flex items-center gap-2">
+              <i class="fa-solid fa-pen-to-square text-azure"></i>
+              <span>My Study Memo（個人用学習ノート）</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              学んだコマンド、ハマったエラーの解決策、試験の暗記ポイントなどを自由に記録できます（ブラウザに自動保存）。
+            </p>
+          </div>
+          <button onclick="openNoteModal()" class="self-start md:self-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-azure hover:bg-azure-dark text-white shadow-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i>
+            <span>新規メモを追加</span>
+          </button>
+        </div>
+
+        <!-- メモ検索＆タグフィルター -->
+        <div class="flex flex-col sm:flex-row gap-3 mb-6">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="note-search" oninput="renderNotes()" placeholder="メモのタイトルや本文を検索..." class="w-full pl-9 pr-4 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none transition" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="note-tag-filters">
+            <button onclick="setNoteTagFilter('all')" data-tag="all" class="note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-azure text-white">すべて</button>
+            <button onclick="setNoteTagFilter('Azure')" data-tag="Azure" class="note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Azure</button>
+            <button onclick="setNoteTagFilter('AWS')" data-tag="AWS" class="note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">AWS</button>
+            <button onclick="setNoteTagFilter('Windows連携')" data-tag="Windows連携" class="note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Windows連携</button>
+            <button onclick="setNoteTagFilter('ネットワーク')" data-tag="ネットワーク" class="note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">ネットワーク</button>
+            <button onclick="setNoteTagFilter('資格対策')" data-tag="資格対策" class="note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">資格対策</button>
+          </div>
+        </div>
+
+        <!-- メモ一覧グリッド -->
+        <div id="notes-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <div id="notes-empty" class="hidden py-12 text-center text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl">
+          <i class="fa-regular fa-note-sticky text-3xl mb-2 opacity-50"></i>
+          <p class="text-sm">該当するメモがありません。「新規メモを追加」から記録を始めましょう！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 厳選リソースリンク集 ==================== -->
+    <section id="tab-resources" class="tab-section hidden fade-in space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h2 class="text-2xl font-bold tracking-tight">厳選リソースリンク & 無料枠ガイド</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          公式トレーニング、ハンズオン教材、および個人検証時に破産を防ぐための課金・無料枠の重要注意点まとめです。
+        </p>
+
+        <!-- 課金・無料枠の重要警告バナー -->
+        <div class="mt-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row gap-4 items-start">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center flex-shrink-0 text-lg">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <div class="text-xs sm:text-sm space-y-1.5 text-slate-700 dark:text-slate-300">
+            <h3 class="font-bold text-amber-600 dark:text-amber-400">【最重要】個人検証アカウントの課金事故防止ルール</h3>
+            <ul class="list-disc list-inside space-y-1 text-xs">
+              <li><strong>予算アラート（Billing Alert）を初日に設定：</strong> Azure Cost Management / AWS Budgets で「$5 / $10」のメール通知を必ず設定する。</li>
+              <li><strong>Windows VMの注意点：</strong> Windows Serverライセンス込みのVMはLinuxより単価が高めです。検証後は「停止（割り当て解除 / Stop）」を徹底（一時停止だけでは課金が続く状態に注意）。</li>
+              <li><strong>隠れ課金リソースの削除忘れ防止：</strong> NAT Gateway、ロードバランサー、固定パブリックIP、FSx / Managed AD などのマネージドディレクトリは時間課金が高額になりやすいため、使ったら即削除する。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div id="resources-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+  </main>
+
+  <!-- メモ追加・編集モーダル -->
+  <div id="note-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="note-modal-title" class="text-lg font-bold">新規学習メモの作成</h3>
+        <button onclick="closeNoteModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="note-form" onsubmit="saveNote(event)" class="space-y-4">
+        <input type="hidden" id="note-id" />
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 text-slate-600 dark:text-slate-300">タイトル</label>
+          <input type="text" id="note-title" required placeholder="例：Entra Connect 同期トラブルシューティング" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 text-slate-600 dark:text-slate-300">タグ分類</label>
+          <select id="note-tag" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none">
+            <option value="Azure">Azure</option>
+            <option value="AWS">AWS</option>
+            <option value="Windows連携">Windows連携</option>
+            <option value="ネットワーク">ネットワーク</option>
+            <option value="資格対策">資格対策</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1.5 text-slate-600 dark:text-slate-300">内容・コマンド・ポイント</label>
+          <textarea id="note-content" rows="6" required placeholder="学習した内容やコマンドメモを入力..." class="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none leading-relaxed"></textarea>
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeNoteModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+            キャンセル
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-azure hover:bg-azure-dark text-white shadow-sm transition">
+            保存する
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自作模試問題追加モーダル -->
+  <div id="question-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold flex items-center gap-2">
+          <i class="fa-solid fa-file-circle-plus text-azure"></i>
+          <span>自作の模擬試験問題を追加</span>
+        </h3>
+        <button onclick="closeQuestionModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form id="question-form" onsubmit="saveCustomQuestion(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">対象試験コース</label>
+            <select id="q-course" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none">
+              <option value="AZ-104">AZ-104 (Azure Administrator)</option>
+              <option value="AZ-800">AZ-800/801 (Windows Server Hybrid)</option>
+              <option value="SAA-C03">AWS SAA-C03 (Solutions Architect)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">分野タグ</label>
+            <input type="text" id="q-domain" required placeholder="例：ID管理 / ネットワーク / ストレージ" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">問題文（シナリオ）</label>
+          <textarea id="q-text" rows="3" required placeholder="問題文を入力してください..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">選択肢 A</label>
+            <input type="text" id="q-opt-0" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">選択肢 B</label>
+            <input type="text" id="q-opt-1" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">選択肢 C</label>
+            <input type="text" id="q-opt-2" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">選択肢 D</label>
+            <input type="text" id="q-opt-3" required class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">正解の選択肢</label>
+          <select id="q-answer" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none">
+            <option value="0">選択肢 A</option>
+            <option value="1">選択肢 B</option>
+            <option value="2">選択肢 C</option>
+            <option value="3">選択肢 D</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">詳細解説</label>
+          <textarea id="q-explanation" rows="3" required placeholder="なぜ正解なのか、他の選択肢が誤りである理由..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">Windowsエンジニア視点の補足（任意）</label>
+          <input type="text" id="q-tip" placeholder="例：オンプレADのGPOと比較すると理解しやすい" class="w-full px-3.5 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-azure outline-none" />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" onclick="closeQuestionModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+            キャンセル
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-azure hover:bg-azure-dark text-white shadow-sm transition">
+            問題集に登録
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- サービス対照表 詳細解説モーダル -->
+  <div id="matrix-detail-modal" onclick="if(event.target===this) closeMatrixDetailModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl my-auto max-h-[90vh] overflow-y-auto space-y-5">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="md-category" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">カテゴリ</span>
+            <span class="text-xs text-slate-400">技術比較・移行ガイド</span>
+          </div>
+          <h3 id="md-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">サービス詳細比較</h3>
+        </div>
+        <button onclick="closeMatrixDetailModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- 3環境アーキテクチャ比較カード -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- オンプレミス Windows -->
+        <div class="p-4 rounded-2xl bg-sky-500/5 border border-sky-500/20 space-y-2.5">
+          <div class="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-sm">
+            <i class="fa-brands fa-windows text-base"></i>
+            <span>オンプレ / Windows Server</span>
+          </div>
+          <div id="md-onprem-name" class="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-950/60 px-3 py-2 rounded-xl border border-slate-200/60 dark:border-slate-800"></div>
+          <p id="md-onprem-detail" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <!-- Microsoft Azure -->
+        <div class="p-4 rounded-2xl bg-azure-bg border border-azure/25 space-y-2.5">
+          <div class="flex items-center gap-2 text-azure font-bold text-sm">
+            <i class="fa-brands fa-microsoft text-base"></i>
+            <span>Microsoft Azure</span>
+          </div>
+          <div id="md-azure-name" class="font-bold text-xs sm:text-sm text-azure dark:text-sky-300 bg-white dark:bg-slate-950/60 px-3 py-2 rounded-xl border border-azure/20"></div>
+          <p id="md-azure-detail" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <!-- AWS -->
+        <div class="p-4 rounded-2xl bg-aws-bg border border-aws/25 space-y-2.5">
+          <div class="flex items-center gap-2 text-aws font-bold text-sm">
+            <i class="fa-brands fa-aws text-base"></i>
+            <span>Amazon Web Services</span>
+          </div>
+          <div id="md-aws-name" class="font-bold text-xs sm:text-sm text-aws dark:text-amber-300 bg-white dark:bg-slate-950/60 px-3 py-2 rounded-xl border border-aws/20"></div>
+          <p id="md-aws-detail" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"></p>
+        </div>
+      </div>
+
+      <!-- 設計・移行時の実務勘所ボックス -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
+        <h4 class="font-bold text-sm text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+          <i class="fa-solid fa-compass-drafting"></i>
+          <span>設計・移行時の比較ポイント（Windowsエンジニア実務の勘所）</span>
+        </h4>
+        <p id="md-arch-note" class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line"></p>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <div class="flex gap-2">
+          <button onclick="navigateMatrixModal(-1)" id="btn-md-prev" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-chevron-left"></i> 前の項目
+          </button>
+          <button onclick="navigateMatrixModal(1)" id="btn-md-next" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition flex items-center gap-1.5">
+            次の項目 <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+        <button onclick="closeMatrixDetailModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-azure hover:bg-azure-dark text-white transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 初期マスターデータ定義
+    // =========================================================================
+
+    const ROADMAP_DATA = {
+      azure: [
+        {
+          phase: "Phase 1: クラウド基礎 & ガバナンス",
+          items: [
+            { id: "az-1", title: "Azureアカウント作成 & Cost Management予算アラート設定", desc: "サブスクリプション、リソースグループ、管理グループの階層構造を理解する" },
+            { id: "az-2", title: "Microsoft Entra ID (旧Azure AD) とオンプレADの違い", desc: "認証プロトコル(OIDC/SAML vs Kerberos/NTLM)とEntra ConnectによるハイブリッドID同期" },
+            { id: "az-3", title: "RBAC (ロールベースのアクセス制御) と Azure Policy", desc: "最小権限の原則と、タグ強制・リージョン制限などのガバナンス設計" }
+          ]
+        },
+        {
+          phase: "Phase 2: ネットワーク & 仮想マシン (IaaS)",
+          items: [
+            { id: "az-4", title: "Virtual Network (VNet) と サブネット・NSG設計", desc: "オンプレのVLAN/FW経験をベースに、NSG(ステートフル)とルートテーブルを構成" },
+            { id: "az-5", title: "Azure Virtual Machines (Windows Server) の構築と運用", desc: "VMサイズ選定、可用性セット/ゾーン、Azure Bastionを使ったセキュアなRDP接続" },
+            { id: "az-6", title: "Azure Files と Azure File Sync によるファイルサーバー移行", desc: "オンプレWindowsファイルサーバーのSMB共有をクラウドへ階層化・移行する手法" }
+          ]
+        },
+        {
+          phase: "Phase 3: 監視・バックアップ・自動化 (IaC)",
+          items: [
+            { id: "az-7", title: "Azure Backup & Azure Site Recovery (ASR)", desc: "VMバックアップおよびオンプレHyper-V/VMwareからのDR(災害復旧)構成" },
+            { id: "az-8", title: "Azure Monitor / Log Analytics によるイベントログ監視", desc: "Windowsイベントログやパフォーマンスカウンターの収集とアラートルール作成" },
+            { id: "az-9", title: "Azure PowerShell と Bicep によるコード化", desc: "既存PowerShellスキルを活かしたリソース自動作成とBicepテンプレート入門" }
+          ]
+        }
+      ],
+      aws: [
+        {
+          phase: "Phase 1: AWSアカウント基盤 & IAM設計",
+          items: [
+            { id: "aws-1", title: "ルートアカウント保護 (MFA) & AWS Budgets 予算アラート", desc: "IAM Identity Center (旧AWS SSO) を使った安全な管理者アクセス環境の構築" },
+            { id: "aws-2", title: "IAM (ユーザー / グループ / ロール / ポリシー) の徹底理解", desc: "JSONポリシーの読み書きと、EC2へ権限を付与する「IAMロール」の仕組み" },
+            { id: "aws-3", title: "AWS Directory Service (Managed Microsoft AD) の概要", desc: "AWS上でフルマネージドなActive Directoryドメインコントローラーを動かす方法" }
+          ]
+        },
+        {
+          phase: "Phase 2: VPCネットワーク & EC2 (Windows)",
+          items: [
+            { id: "aws-4", title: "Amazon VPC のゼロからの構築 (Public / Private Subnet)", desc: "IGW、NAT Gateway、ルートテーブル、セキュリティグループ vs NACLの違い" },
+            { id: "aws-5", title: "Amazon EC2 (Windows Server) 構築 & Fleet Manager接続", desc: "キーペアによるAdministratorパスワード復号と、RDPポートを開けないSSM接続" },
+            { id: "aws-6", title: "Amazon FSx for Windows File Server と S3 の使い分け", desc: "AD統合・NTFSアクセス権・DFSに対応したフルマネージドWindowsファイルサーバー" }
+          ]
+        },
+        {
+          phase: "Phase 3: 運用自動化・監視・可用性設計",
+          items: [
+            { id: "aws-7", title: "AWS Systems Manager (SSM) によるパッチ管理・インベントリ", desc: "WSUSの代替となるPatch ManagerやRun Commandによる一括PowerShell実行" },
+            { id: "aws-8", title: "Amazon CloudWatch によるメトリクス・Windowsログ監視", desc: "CloudWatch Agentの導入とSNS連携による障害メール/Slack通知" },
+            { id: "aws-9", title: "AWS Tools for PowerShell & CloudFormation / Terraform", desc: "PowerShellスクリプトからのAWS操作およびインフラのコード化" }
+          ]
+        }
+      ]
+    };
+
+    const CERTS_DATA = {
+      azure: [
+        { id: "cert-az900", code: "AZ-900", name: "Microsoft Azure Fundamentals", level: "基礎", tip: "クラウド概念とAzure主要サービスの全体像把握に最適。Windowsエンジニアなら1〜2週間の学習で合格圏内。" },
+        { id: "cert-az104", code: "AZ-104", name: "Microsoft Azure Administrator", level: "中級（最重要）", tip: "実務直結の最重要資格。Entra ID、VNet、Storage、VM、Backupの出題比率が高く経験が活きる。" },
+        { id: "cert-az800", code: "AZ-800 / 801", name: "Windows Server Hybrid Administrator", level: "専門", tip: "オンプレWindows Server + Azureハイブリッド管理に特化。あなたの強みを最も証明できる資格。" },
+        { id: "cert-az305", code: "AZ-305", name: "Azure Solutions Architect Expert", level: "上級", tip: "AZ-104取得後のステップアップ。可用性・DR・コスト最適化を含むシステム全体設計力を問う。" }
+      ],
+      aws: [
+        { id: "cert-clf", code: "CLF-C02", name: "AWS Certified Cloud Practitioner", level: "基礎", tip: "AWS特有のサービス名と料金モデル・責任共有モデルを短期間で体系化するのに有効。" },
+        { id: "cert-saa", code: "SAA-C03", name: "Solutions Architect - Associate", level: "中級（最重要）", tip: "AWS学習の王道資格。VPC、EC2、S3、RDS、IAMを用いた高可用性・セキュアなアーキテクチャ設計。" },
+        { id: "cert-soa", code: "SOA-C02", name: "SysOps Administrator - Associate", level: "中級・運用", tip: "監視(CloudWatch)、パッチ管理(SSM)、バックアップ、ネットワークトラブルシューティングなどインフラ運用向け。" },
+        { id: "cert-sap", code: "SAP-C02", name: "Solutions Architect - Professional", level: "上級", tip: "マルチアカウント(Organizations)、ハイブリッド接続(Direct Connect/VPN)、大規模移行の総合設計。" }
+      ]
+    };
+
+    const MATRIX_DATA = [
+      {
+        category: "ID・認証",
+        onprem: "Active Directory (AD DS) / グループポリシー (GPO)",
+        azure: "Microsoft Entra ID / Entra Domain Services",
+        aws: "AWS IAM / AWS Managed Microsoft AD",
+        note: "Entra IDはクラウドネイティブ認証(OIDC/SAML)でGPOは非対応。従来のKerberos認証やGPOが必要ならマネージドADを選択。",
+        onpremDetail: "・Kerberos / NTLM認証、LDAPディレクトリ検索、OU階層とGPOによる端末・ユーザーの一元統制。\n・社内LAN（L2/L3閉域網）内でのコンピュータアカウント管理とシングルサインオンの基盤。",
+        azureDetail: "・Microsoft Entra ID：インターネット前提のクラウドID基盤（SAML / OIDC / OAuth2.0）。GPOやLDAP・Kerberosは非対応のため、端末管理はMicrosoft Intuneへ移行します。\n・Entra Domain Services：既存レガシーアプリ向けにマネージドなドメインコントローラー（Kerberos/LDAP/GPO対応）を提供。",
+        awsDetail: "・AWS IAM：AWSリソース操作権限を管理する仕組みであり、社内PCのログインやADの代替にはなりません。\n・AWS Managed Microsoft AD：実際のWindows ServerベースのADドメインコントローラーをマルチAZでフルマネージド提供。オンプレADとのフォレスト信頼関係も構築可能。",
+        archNote: "【設計の勘所】オンプレADをそのままクラウドへリフトするなら「Entra Domain Services」または「AWS Managed Microsoft AD」を使いますが、時間課金が比較的高額（月額数万円〜）になります。新規構築やSaaS連携中心であれば、クラウドネイティブなEntra ID / IAM Identity Centerへ寄せるのがモダン設計の王道です。"
+      },
+      {
+        category: "ID・認証",
+        onprem: "シングルサインオン (AD FS) / 多要素認証基盤",
+        azure: "Microsoft Entra Connect / Entra Cloud Sync / 条件付きアクセス",
+        aws: "AWS IAM Identity Center (旧AWS SSO)",
+        note: "オンプレADのパスワードでクラウドへSSOするハイブリッドID構成の要。条件付きアクセスやMFAの強制が標準化。",
+        onpremDetail: "・AD FS（Active Directory フェデレーション サービス）をDMZに公開し、SAMLトークンを発行してクラウドサービスと認証連携する構成。\n・プロキシサーバー（WAP）や証明書の更新管理など運用負荷が高い。",
+        azureDetail: "・Entra Connect / Cloud Sync：オンプレADのユーザー・パスワードハッシュをEntra IDへ同期（PHS）することで、AD FSサーバー不要でシームレスSSOを実現。\n・条件付きアクセス（Entra ID P1以上）：「社外IPからのアクセス時」「非準拠デバイス」などの条件でMFA強制やアクセスブロックが可能。",
+        awsDetail: "・AWS IAM Identity Center：複数のAWSアカウントや外部SaaSへのSSOを一元管理するサービス。\n・外部IdPとしてMicrosoft Entra IDやオンプレADと接続でき、従来のIAMユーザー（固定アクセスキー発行）を廃止して一時クレデンシャルで安全にログイン可能。",
+        archNote: "【設計の勘所】すでにMicrosoft 365やEntra IDを導入している企業では、Entra IDをマスターIdPとし、AWS IAM Identity CenterへSAML連携させる構成が最も運用がシンプルになります。"
+      },
+      {
+        category: "コンピューティング",
+        onprem: "Windows Server (Hyper-V / VMware vSphere)",
+        azure: "Azure Virtual Machines (VM) / 可用性ゾーン",
+        aws: "Amazon EC2 (Windows Instances)",
+        note: "Windowsライセンスの持ち込み(BYOL)条件が大きく異なる（Azureは共有VM可、AWSは専有ホスト必須）。",
+        onpremDetail: "・物理サーバー上のHyper-VやVMware ESXiにWindows ServerゲストOSを構築。\n・Windows Server Datacenterライセンスがあれば物理ホスト上の仮想マシンは無制限に作成可能。ライブマイグレーションやHAクラスターで冗長化。",
+        azureDetail: "・Azure VM：Windows Server 2016/2019/2022および再起動なしパッチ適用が可能な「Azure Edition」を提供。\n・Azureハイブリッド特典（AHB）：オンプレのSA付きWindows Serverライセンスを通常の共有VMへそのまま適用でき、VM単価を最大40%削減可能。EOSを迎えた旧OSの延長セキュリティ更新（ESU）も無料提供。",
+        awsDetail: "・Amazon EC2：Windowsライセンス込み（License Included）のオンデマンド/RIインスタンスが基本。\n・既存Windows Serverライセンスを持ち込む（BYOL）場合は、Microsoftの物理コア規約により「EC2 Dedicated Hosts（専有ホスト）」の契約が必須となる点に注意。",
+        archNote: "【設計の勘所】既存Windowsライセンス資産を活かしてコストを下げたい場合はAzureが圧倒的に有利です。また、どちらのクラウドでも「OS内シャットダウン」ではなくクラウドAPI経由の「停止（割り当て解除 / Stop）」を行わないと課金が止まらない（特にAzure）点に注意してください。"
+      },
+      {
+        category: "コンピューティング",
+        onprem: "オンプレ・マルチクラウド混在サーバーの一元管理",
+        azure: "Azure Arc (Azure Arc対応サーバー)",
+        aws: "AWS Systems Manager ハイブリッドアクティベーション",
+        note: "オンプレや他社クラウド上のWindows Serverにエージェントを入れ、クラウド側の管理プレーンから統合運用する仕組み。",
+        onpremDetail: "・System Center（SCCM / SCOM）やWSUS、PowerShellリモーティングで拠点ごとのサーバーを管理。\n・クラウドとオンプレで管理ツールが分断されやすい。",
+        azureDetail: "・Azure Arc対応サーバー：オンプレやAWS/GCP上のWindows Serverに軽量エージェントを導入することで、Azure Portal上に仮想リソースとして投影。\n・Azure Policyによる監査、Azure Update Managerによるパッチ管理、Defender for CloudによるEDR監視を単一画面で統一可能。",
+        awsDetail: "・AWS Systems Manager（SSM）ハイブリッドアクティベーション：オンプレや他社クラウドのWindowsマシンにSSM Agentをインストールし、EC2と同じようにRun Command（PowerShell一括実行）、Patch Manager、Session Managerで管理可能。",
+        archNote: "【設計の勘所】「すべてをクラウドへ移行できないが、管理基盤はクラウドへ統一したい」というハイブリッド案件で必須のソリューションです。"
+      },
+      {
+        category: "ストレージ",
+        onprem: "Windows ファイルサーバー (SMB 3.1.1 / NTFS ACL / DFS)",
+        azure: "Azure Files (+ Azure File Sync)",
+        aws: "Amazon FSx for Windows File Server",
+        note: "既存のNTFSアクセス権・フォルダ階層・AD認証を崩さずにクラウド移行する場合の第一候補。",
+        onpremDetail: "・Windows Serverのファイルサービス役割でSMB共有を公開。\n・Active Directoryのセキュリティグループに基づく詳細なNTFSアクセス権（ACL）、DFS名前空間、シャドウコピー（VSS）による前バージョン復元を利用。",
+        azureDetail: "・Azure Files：フルマネージドSMB/NFSファイル共有。オンプレAD DSまたはEntra DSと認証統合でき、既存のNTFS ACLをそのまま維持。\n・Azure File Sync：オンプレのWindowsファイルサーバーにエージェントを入れ、Azure Filesと双方向同期＆使用頻度の低い古いファイルだけをクラウドへ自動階層化（クラウド階層化）可能。",
+        awsDetail: "・Amazon FSx for Windows File Server：Windows Serverベースのフルマネージドファイルシステム。マルチAZ自動フェールオーバー、AD統合、NTFS ACL、データ重複排除、DFS名前空間、VSSシャドウコピーに完全対応。",
+        archNote: "【設計の勘所】社内ネットワークからインターネット越しにSMB（TCP 445）へ直接アクセスする場合、日本の多くのISPがセキュリティ対策で445番ポートのアウトバウンド通信をブロックしています。必ずサイト間VPNやExpressRoute / Direct Connect経由のプライベートIPで接続してください。"
+      },
+      {
+        category: "ストレージ",
+        onprem: "NAS / ファイルアーカイブ / バックアップ保管庫",
+        azure: "Azure Blob Storage (ホット / クール / アーカイブ層)",
+        aws: "Amazon S3 (Standard / IA / Glacier)",
+        note: "ファイルサーバー（SMB）ではなくHTTP/REST APIベースのオブジェクトストレージ。圧倒的な低単価と高耐久性。",
+        onpremDetail: "・大容量のRAIDストレージやNAS、磁気テープ装置にバックアップデータや長期保管データを保存。\n・容量増設のたびにハードウェア調達・ディスク交換が必要。",
+        azureDetail: "・Azure Blob Storage：容量無制限のオブジェクトストレージ。アクセス頻度に応じたライフサイクル管理（30日後にクール層、180日後にアーカイブ層へ自動移動）や、ランサムウェア対策の不変ストレージ（WORM）に対応。",
+        awsDetail: "・Amazon S3：イレブンナイン（99.999999999%）の耐久性を誇るAWSの中核ストレージ。S3 Intelligent-Tieringによる自動コスト最適化やS3 Object Lockによる改ざん防止が可能。WindowsからはAWS CLIやPowerShell、Storage Gateway経由で利用。",
+        archNote: "【設計の勘所】ファイルサーバー移行時に「すべてをAzure Files / FSxに入れる」とストレージ単価が高くなりがちです。ユーザーがよく開く業務ファイルはSMBサービスへ、過去のアーカイブやバックアップはBlob / S3へ分けるのがコスト最適化の基本です。"
+      },
+      {
+        category: "ネットワーク",
+        onprem: "VLAN / L3スイッチ / ステートフルファイアウォール",
+        azure: "Virtual Network (VNet) / NSG / Azure Firewall",
+        aws: "Amazon VPC / Security Group / NACL",
+        note: "AWSのSecurity Groupは「許可ルールのみ」、AzureのNSGは「許可/拒否両方・優先度番号あり」とルール評価が異なる。",
+        onpremDetail: "・物理スイッチのVLANでセグメントを分割し、L3スイッチやファイアウォール（FortiGate / Palo Alto等）のACLでサブネット間の通信を制御。",
+        azureDetail: "・VNet & サブネット：仮想ネットワーク空間。サブネット単位またはNIC単位に「NSG（ネットワークセキュリティグループ）」を適用。\n・NSGは100〜4096の優先度番号順に評価され、明示的な「拒否（Deny）」ルールも作成可能（ステートフル）。",
+        awsDetail: "・Amazon VPC：サブネットをPublic（IGWへのルートあり）とPrivate（NAT Gateway等経由）に明確に設計。\n・Security Group（インスタンス単位・許可ルールのみ・ステートフル）と、Network ACL（サブネット単位・許可/拒否両方・ステートレス）の2層で制御。",
+        archNote: "【設計の勘所】AWSのNetwork ACLは「ステートレス」であるため、インバウンド（例：HTTPS 443）を許可したら、戻り通信用のエフェメラルポート（1024-65535）のアウトバウンド許可も明示的に書かないと通信がタイムアウトします。"
+      },
+      {
+        category: "ネットワーク",
+        onprem: "拠点間IPsec VPN / 広域イーサネット専用線",
+        azure: "Azure VPN Gateway / Azure ExpressRoute",
+        aws: "AWS Site-to-Site VPN / AWS Direct Connect",
+        note: "オンプレDCとクラウドを閉域接続する回線サービス。ADレプリケーションやファイルサーバー通信の生命線。",
+        onpremDetail: "・本社とデータセンター間をIPsec VPNルーターや通信キャリアの閉域網（広域イーサネット）で接続し、BGPで動的ルーティング。",
+        azureDetail: "・Azure VPN Gateway：インターネット経由の暗号化IPsec VPN（最大10Gbps）。\n・ExpressRoute：通信キャリアの閉域網経由でMicrosoftバックボーンへ直結する専用線。SLA 99.95%・低遅延・安定した帯域を確保。",
+        awsDetail: "・AWS Site-to-Site VPN：1接続につき冗長化された2本のIPsecトンネルを自動生成（BGPまたは静的ルート）。\n・AWS Direct Connect：専用線接続サービス。複数のVPCへ効率的にルーティングする場合は「AWS Transit Gateway」と組み合わせてハブ＆スポーク構成を構築。",
+        archNote: "【設計の勘所】専用線（ExpressRoute / Direct Connect）は開通までに数週間〜数ヶ月かかりコストも高いため、まずは初期構築や検証・バックアップ回線として「Site-to-Site VPN」を1〜2時間で構築するのが一般的です。"
+      },
+      {
+        category: "ネットワーク",
+        onprem: "Windows DNSサーバー / 条件付きフォワーダー",
+        azure: "Azure Private DNS / Azure DNS Private Resolver",
+        aws: "Amazon Route 53 (プライベートホストゾーン / Resolver)",
+        note: "オンプレADドメイン名とクラウド側プライベートエンドポイントのFQDNを相互に名前解決するハイブリッドDNS設計。",
+        onpremDetail: "・Active Directory統合DNSゾーンで社内ホスト名を解決し、外部ドメインは上位DNSへフォワード。",
+        azureDetail: "・Azure Private DNS ゾーン：VNet内のVMやプライベートエンドポイントの内部名前解決。\n・Azure DNS Private Resolver：インバウンド/アウトバウンドエンドポイントを提供し、IaaSのWindows DNSサーバーを立てずにオンプレDNSと相互転送が可能。",
+        awsDetail: "・Route 53 プライベートホストゾーン：VPC内専用のDNSゾーン。\n・Route 53 Resolver（インバウンド/アウトバウンドエンドポイント）：オンプレDNSサーバーとVPC間のハイブリッドDNS名前解決をフルマネージドで実現。",
+        archNote: "【設計の勘所】クラウド移行で最も多いトラブルの1つが「名前解決失敗によるADドメイン参加エラー」です。VNet/VPCのDHCPオプション（DNSサーバー設定）を正しく向けることが重要です。"
+      },
+      {
+        category: "運用管理・自動化",
+        onprem: "踏み台サーバー (RDP公開 / Jump Host)",
+        azure: "Azure Bastion",
+        aws: "AWS Systems Manager (Fleet Manager / Session Manager)",
+        note: "パブリックIPやTCP 3389(RDP)をインターネットに一切晒さず、安全にWindows ServerへGUIログインする手法。",
+        onpremDetail: "・管理用セグメントに踏み台Windowsサーバーを1台構築し、VPN接続後に踏み台へRDPしてから各本番サーバーへ多段RDP接続。",
+        azureDetail: "・Azure Bastion：VNet内の専用サブネット（AzureBastionSubnet）にデプロイするマネージド踏み台サービス。Azure Portalのブラウザ画面からHTTPS(443)経由で対象Windows VMへ直接RDP接続でき、VMにパブリックIPは不要。",
+        awsDetail: "・AWS Systems Manager（Fleet Manager / Session Manager）：EC2にSSM Agentと適切なIAMロールがあれば、セキュリティグループのインバウンドポートを0個（全閉鎖）にしたまま、ブラウザ上のFleet ManagerからGUIのRDP操作が可能。専用リソースの待機課金も不要。",
+        archNote: "【設計の勘所】Azure Bastionは時間課金（月額約2万円〜）が発生するため、個人検証ではDeveloper SKUを使うか、検証後すぐ削除するのが鉄則です。AWSのSSM接続は追加料金なしで利用できます。"
+      },
+      {
+        category: "運用管理・自動化",
+        onprem: "WSUS (Windows Server Update Services)",
+        azure: "Azure Update Manager",
+        aws: "AWS Systems Manager Patch Manager",
+        note: "月例Windows Updateの承認制御・メンテナンスウィンドウ指定・パッチ適用率の可視化をクラウドで実現。",
+        onpremDetail: "・社内にWSUSサーバーを構築し、更新プログラムのダウンロード配信とGPOによる適用スケジュール制御を実施。WSUSのDB肥大化やメンテナンスが負担になりがち。",
+        azureDetail: "・Azure Update Manager：WSUSサーバー不要で、Azure VMおよびAzure Arc接続されたオンプレWindows Serverの更新プログラム評価・スケジュール適用を一元管理。Azure Edition VMなら再起動なしの「ホットパッチ」にも対応。",
+        awsDetail: "・AWS Systems Manager Patch Manager：パッチベースライン（分類・重要度・承認遅延日数）を定義し、Maintenance Windows（メンテナンス時間帯）に沿ってEC2 Windowsのパッチ適用と再起動を自動実行。",
+        archNote: "【設計の勘所】クラウド上のWindows VMでWSUSサーバーを自前構築する必要はほぼありません。マネージドなパッチ管理サービスを使うことで運用工数を大幅に削減できます。"
+      },
+      {
+        category: "運用管理・自動化",
+        onprem: "イベントビューア / パフォーマンスモニター / SCOM",
+        azure: "Azure Monitor / Log Analytics (AMA + DCR)",
+        aws: "Amazon CloudWatch (CloudWatch Agent / Logs)",
+        note: "ゲストOS内のWindowsイベントログ（セキュリティ/システム/アプリ）やCPU・メモリ・ディスクI/Oの収集とアラート通知。",
+        onpremDetail: "・各サーバーのイベントビューア確認や、System Center Operations Manager（SCOM）、Zabbix等によるSNMP/エージェント監視。",
+        azureDetail: "・Azure Monitor：ホスト指標（CPU/Disk/Network）は標準収集。ゲストOS内部のメモリ使用率やWindowsイベントログは「Azure Monitor エージェント（AMA）」と「データ収集ルール（DCR）」でLog Analyticsへ収集し、KQLクエリで分析・アラート化。",
+        awsDetail: "・Amazon CloudWatch：標準メトリクスに加え、「CloudWatch Agent」を導入することでメモリ使用率・ページファイル・WindowsイベントログをCloudWatch Logsへ送信し、メトリクスフィルター経由でSNS（メール/Slack）通知。",
+        archNote: "【設計の勘所】Azure・AWSともに「ハイパーバイザー外側からはゲストOS内のメモリ空き容量やイベントログが見えない」ため、OS内にエージェントを導入する設計が必要です。"
+      },
+      {
+        category: "データベース",
+        onprem: "Microsoft SQL Server (Enterprise / Standard)",
+        azure: "Azure SQL Database / SQL Managed Instance",
+        aws: "Amazon RDS for SQL Server",
+        note: "OSのパッチ適用・DBバックアップ・HA構成をクラウドに委任できるPaaS。SQL Server Agent要否が選定の分かれ目。",
+        onpremDetail: "・Windows Server上にSQL Serverをインストールし、フェールオーバークラスター（FCI）やAlways On可用性グループで冗長化・手動バックアップ管理。",
+        azureDetail: "・Azure SQL Database：単一DB単位のフルマネージドPaaS（SQL Server AgentやクロスDBクエリは非対応）。\n・Azure SQL Managed Instance (SQL MI)：オンプレSQL Serverとほぼ100%の互換性（SQL Agent、CLR、リンクサーバー対応）を持ちつつOS管理不要。",
+        awsDetail: "・Amazon RDS for SQL Server：マルチAZ配置による自動フェールオーバー、自動バックアップ、ポイントインタイムリカバリに対応したマネージドSQL Server。Windows認証（AWS Managed Microsoft AD連携）もサポート。",
+        archNote: "【設計の勘所】既存アプリのDBをそのまま移行する場合は、互換性の高い「Azure SQL Managed Instance」または「Amazon RDS for SQL Server」を選ぶと改修コストを最小限に抑えられます。"
+      },
+      {
+        category: "セキュリティ・秘密情報",
+        onprem: "Active Directory 証明書サービス (AD CS / 社内PKI)",
+        azure: "Azure Key Vault",
+        aws: "AWS Secrets Manager / AWS Certificate Manager (ACM)",
+        note: "SSL/TLS証明書、DB接続文字列、APIキー、暗号化鍵（KMS）をコードや設定ファイルから分離して安全に保管・自動ローテーション。",
+        onpremDetail: "・Windows ServerのAD CS役割で社内ルートCAを構築し、GPOで証明書を自動配布。DBパスワード等はアプリのweb.config等に平文記載されがち。",
+        azureDetail: "・Azure Key Vault：暗号化キー（HSM保護）、シークレット（パスワード・接続文字列）、SSL/TLS証明書を一元管理。VMやApp Serviceの「マネージドID」と組み合わせることで、資格情報をコードに書かずに安全に取得可能。",
+        awsDetail: "・AWS Secrets Manager：DBパスワードやAPIキーの暗号化保管と自動ローテーション機能を提供。\n・AWS Certificate Manager (ACM)：ALBやCloudFront用のパブリックSSL/TLS証明書を無料で発行・自動更新。",
+        archNote: "【設計の勘所】クラウドでは「サーバーやアプリに固定パスワードを持たせず、マネージドID / IAMロール経由でKey Vault / Secrets Managerから動的に取得する」のがセキュリティ設計の基本です。"
+      },
+      {
+        category: "セキュリティ・秘密情報",
+        onprem: "Windows Defender / ウイルス対策ソフト管理サーバー",
+        azure: "Microsoft Defender for Cloud (Defender for Servers)",
+        aws: "Amazon GuardDuty / Amazon Inspector",
+        note: "クラウド環境全体の脆弱性スキャン、不審なRDPブルートフォース攻撃やマルウェア実行の検知（CWPP / CSPM）。",
+        onpremDetail: "・各サーバーにアンチウイルスエージェントを入れ、オンプレ管理サーバーで定義ファイル配信とウイルス検知アラートを管理。",
+        azureDetail: "・Microsoft Defender for Cloud：クラウドセキュリティ態勢管理（CSPM）に加え、Defender for Serversを有効化すると、Microsoft Defender for Endpoint（EDR）がWindows VMへ自動展開され、高度な脅威検知と脆弱性評価を実行。",
+        awsDetail: "・Amazon GuardDuty：VPCフローログやDNSログ等をAI分析し、不正アクセスや暗号資産マイニング等の脅威をエージェントレスで検知。\n・Amazon Inspector：EC2内のOSパッケージ・ソフトウェアのCVE脆弱性を自動スキャン。",
+        archNote: "【設計の勘所】インターネットに公開していなくても、設定ミスや脆弱性を突かれるリスクがあるため、本番環境ではDefender for CloudやGuardDutyの有効化が必須です。"
+      },
+      {
+        category: "バックアップ・DR",
+        onprem: "Windows Server バックアップ / Veeam / Arcserve",
+        azure: "Azure Backup / Azure Site Recovery (ASR)",
+        aws: "AWS Backup / AWS Elastic Disaster Recovery (DRS)",
+        note: "「日次バックアップ（過去時点復元）」と「災害対策DR（別リージョンへのリアルタイム複製・即時フェールオーバー）」の使い分け。",
+        onpremDetail: "・VSS（ボリュームシャドウコピーサービス）連携のバックアップソフトでNASや磁気テープへ取得し、遠隔地へ媒体保管。",
+        azureDetail: "・Azure Backup：VSS整合性を保ったままAzure VMやファイル共有の増分バックアップをRecovery Servicesコンテナーへ保管（論理削除・ランサムウェア保護対応）。\n・Azure Site Recovery：別リージョンまたはオンプレからの継続的レプリケーションによる高速DRフェールオーバー。",
+        awsDetail: "・AWS Backup：EC2、EBS、RDS、FSxなどのバックアップポリシー（保持期間・クロスリージョンコピー）を一元管理。\n・AWS Elastic Disaster Recovery (DRS)：オンプレや他リージョンのWindowsサーバーを継続的にブロックレベル複製し、障害時に数分でEC2として起動。",
+        archNote: "【設計の勘所】バックアップデータを本番と同じアカウント/サブスクリプションに置くだけでは管理者アカウント乗っ取り時に全削除されるリスクがあります。「不変バックアップ（Vault Lock）」や別アカウントへのクロスリージョンコピーを組み合わせましょう。"
+      },
+      {
+        category: "アプリ・コンテナ",
+        onprem: "IIS (Internet Information Services) / Windowsサービス",
+        azure: "Azure App Service / Azure Functions",
+        aws: "AWS Elastic Beanstalk / AWS Lambda",
+        note: ".NET Framework / .NET Core Webアプリや定期バッチ処理をOS管理・Windows Update不要のPaaS/サーバーレスへ移行。",
+        onpremDetail: "・Windows Server上のIISでWebサイトやASP.NETアプリをホストし、アプリケーションプールの監視やSSL証明書更新を手動実施。",
+        azureDetail: "・Azure App Service：Windowsプランを選択でき、従来の.NET FrameworkアプリやASP.NET CoreをIIS互換環境でOSパッチ管理なしに実行可能。デプロイスロットによる無停止リリース（Blue/Green）も標準搭載。",
+        awsDetail: "・AWS Elastic Beanstalk：Windows Server + IIS環境を自動プロビジョニングし、コードのデプロイ・オートスケーリング・ヘルス監視を自動化。\n・AWS Lambda：.NET (C#) やPowerShellランタイムでイベント駆動のサーバーレスバッチを実行。",
+        archNote: "【設計の勘所】レガシーな.NET Framework 4.xアプリをクラウドへ移行する場合、Azure App Service（Windowsプラン）は親和性が非常に高く、コード改修なしで移行できるケースが多くあります。"
+      },
+      {
+        category: "IaC",
+        onprem: "PowerShell DSC / 手動構築手順書（Excelパラメータシート）",
+        azure: "Bicep / ARM Templates / Terraform",
+        aws: "AWS CloudFormation / AWS CDK / Terraform",
+        note: "インフラ構成を宣言的コードとしてGit管理し、再現性の高い環境構築・レビュー・差分検知を実現。",
+        onpremDetail: "・Excelのパラメータシートを見ながらGUIでポチポチ構築するか、PowerShellスクリプトでOS内部設定を自動化。",
+        azureDetail: "・Bicep：Azure専用の宣言的IaC言語。従来の複雑なJSON（ARMテンプレート）より圧倒的に読みやすく、Azure新機能のサポートも最速。",
+        awsDetail: "・AWS CloudFormation：YAML/JSONでAWSリソース全体をスタックとして一括作成・削除。\n・AWS CDK：TypeScriptやPython、C#などのプログラミング言語でインフラを記述可能。",
+        archNote: "【設計の勘所】AzureとAWSの両方を扱うエンジニアには、マルチクラウド対応の「Terraform」が最も人気です。同じHCL構文で両クラウドのリソースを管理できます。"
+      }
+    ];
+
+    let matrixExpandAll = false;
+    let currentMatrixModalIndex = 0;
+    let currentFilteredMatrix = [];
+      {
+        category: "AWS 公式学習・無料教材",
+        icon: "fa-brands fa-aws text-aws",
+        links: [
+          { title: "AWS Skill Builder (日本語無料コース)", url: "https://explore.skillbuilder.aws/learn", desc: "AWS公式オンライントレーニング。Cloud PractitionerやSAAの基礎講座が無料。" },
+          { title: "AWS ハンズオン for Beginners", url: "https://aws.amazon.com/jp/events/hands-on/", desc: "日本語動画を見ながら手を動かしてVPCやEC2を構築できる初心者向けハンズオン。" },
+          { title: "AWS Black Belt Online Seminar", url: "https://aws.amazon.com/jp/awstv/", desc: "サービス別（FSx, Managed AD, SSM等）の深い技術解説スライド＆動画アーカイブ。" }
+        ]
+      },
+      {
+        category: "比較・IaC・資格対策ツール",
+        icon: "fa-solid fa-compass text-emerald-500",
+        links: [
+          { title: "Azure と AWS のサービス比較 (Microsoft公式)", url: "https://learn.microsoft.com/ja-jp/azure/architecture/aws-professional/services", desc: "AWS経験者向け・Azure経験者向けの公式サービスマッピングリファレンス。" },
+          { title: "Terraform 公式チュートリアル (Azure / AWS)", url: "https://developer.hashicorp.com/terraform/tutorials", desc: "両クラウドを同じHCL言語でプロビジョニングするための実践ガイド。" },
+          { title: "Cloud Ping / Latency Test", url: "https://www.cloudping.info/", desc: "東京リージョン(ap-northeast-1 / Japan East)へのレイテンシ計測ツール。" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. サービス対照表レンダリング & 詳細モーダル
+    // =========================================================================
+
+    function toggleMatrixExpandAll() {
+      matrixExpandAll = !matrixExpandAll;
+      const btn = document.getElementById("btn-matrix-expand-all");
+      if (matrixExpandAll) {
+        btn.innerHTML = `<i class="fa-solid fa-angles-up"></i><span>コンパクト表示に戻す</span>`;
+        btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-1.5";
+      } else {
+        btn.innerHTML = `<i class="fa-solid fa-angles-down"></i><span>すべて詳細展開</span>`;
+        btn.className = "px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/20 transition flex items-center justify-center gap-1.5";
+      }
+      renderMatrix();
+    }
+
+    function renderMatrix() {
+      const keyword = document.getElementById("matrix-search").value.trim().toLowerCase();
+      const category = document.getElementById("matrix-category").value;
+
+      currentFilteredMatrix = MATRIX_DATA.filter(row => {
+        const matchCat = category === "all" || row.category === category;
+        const matchText = !keyword ||
+          row.category.toLowerCase().includes(keyword) ||
+          row.onprem.toLowerCase().includes(keyword) ||
+          row.azure.toLowerCase().includes(keyword) ||
+          row.aws.toLowerCase().includes(keyword) ||
+          row.note.toLowerCase().includes(keyword) ||
+          (row.onpremDetail && row.onpremDetail.toLowerCase().includes(keyword)) ||
+          (row.azureDetail && row.azureDetail.toLowerCase().includes(keyword)) ||
+          (row.awsDetail && row.awsDetail.toLowerCase().includes(keyword)) ||
+          (row.archNote && row.archNote.toLowerCase().includes(keyword));
+        return matchCat && matchText;
+      });
+
+      const tbody = document.getElementById("matrix-tbody");
+      const empty = document.getElementById("matrix-empty");
+
+      if (currentFilteredMatrix.length === 0) {
+        tbody.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      tbody.innerHTML = currentFilteredMatrix.map((row, idx) => `
+        <tr onclick="openMatrixDetailModal(${idx})" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition cursor-pointer group">
+          <td class="p-4 align-top">
+            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              ${escapeHtml(row.category)}
+            </span>
+          </td>
+          <td class="p-4 align-top">
+            <div class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(row.onprem)}</div>
+            ${matrixExpandAll && row.onpremDetail ? `<div class="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line">${escapeHtml(row.onpremDetail)}</div>` : ''}
+          </td>
+          <td class="p-4 align-top">
+            <div class="font-semibold text-azure dark:text-sky-400">${escapeHtml(row.azure)}</div>
+            ${matrixExpandAll && row.azureDetail ? `<div class="mt-2 pt-2 border-t border-azure/20 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">${escapeHtml(row.azureDetail)}</div>` : ''}
+          </td>
+          <td class="p-4 align-top">
+            <div class="font-semibold text-aws dark:text-amber-400">${escapeHtml(row.aws)}</div>
+            ${matrixExpandAll && row.awsDetail ? `<div class="mt-2 pt-2 border-t border-aws/20 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">${escapeHtml(row.awsDetail)}</div>` : ''}
+          </td>
+          <td class="p-4 align-top text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <div>${escapeHtml(row.note)}</div>
+            ${matrixExpandAll && row.archNote ? `<div class="mt-2 p-2.5 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 whitespace-pre-line">${escapeHtml(row.archNote)}</div>` : ''}
+          </td>
+          <td class="p-4 align-top text-center">
+            <button type="button" onclick="event.stopPropagation(); openMatrixDetailModal(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 group-hover:bg-azure group-hover:text-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition whitespace-nowrap">
+              詳細解説
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function openMatrixDetailModal(filteredIndex) {
+      if (filteredIndex < 0 || filteredIndex >= currentFilteredMatrix.length) return;
+      currentMatrixModalIndex = filteredIndex;
+      const item = currentFilteredMatrix[filteredIndex];
+
+      document.getElementById("md-category").textContent = item.category;
+      document.getElementById("md-title").textContent = `${item.onprem} ⇔ クラウド対応サービス詳細`;
+      document.getElementById("md-onprem-name").textContent = item.onprem;
+      document.getElementById("md-onprem-detail").textContent = item.onpremDetail || item.note;
+      document.getElementById("md-azure-name").textContent = item.azure;
+      document.getElementById("md-azure-detail").textContent = item.azureDetail || item.note;
+      document.getElementById("md-aws-name").textContent = item.aws;
+      document.getElementById("md-aws-detail").textContent = item.awsDetail || item.note;
+      document.getElementById("md-arch-note").textContent = item.archNote || item.note;
+
+      document.getElementById("btn-md-prev").disabled = filteredIndex === 0;
+      document.getElementById("btn-md-next").disabled = filteredIndex === currentFilteredMatrix.length - 1;
+
+      const modal = document.getElementById("matrix-detail-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function navigateMatrixModal(delta) {
+      const nextIdx = currentMatrixModalIndex + delta;
+      if (nextIdx >= 0 && nextIdx < currentFilteredMatrix.length) {
+        openMatrixDetailModal(nextIdx);
+      }
+    }
+
+    function closeMatrixDetailModal() {
+      const modal = document.getElementById("matrix-detail-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveCustomQuestion(e) {
+      e.preventDefault();
+      const newQ = {
+        id: "custom-q-" + Date.now(),
+        isCustom: true,
+        course: document.getElementById("q-course").value,
+        domain: document.getElementById("q-domain").value.trim(),
+        text: document.getElementById("q-text").value.trim(),
+        options: [
+          document.getElementById("q-opt-0").value.trim(),
+          document.getElementById("q-opt-1").value.trim(),
+          document.getElementById("q-opt-2").value.trim(),
+          document.getElementById("q-opt-3").value.trim()
+        ],
+        answer: parseInt(document.getElementById("q-answer").value, 10),
+        explanation: document.getElementById("q-explanation").value.trim(),
+        winTip: document.getElementById("q-tip").value.trim()
+      };
+
+      appState.customQuestions.push(newQ);
+      saveState();
+      closeQuestionModal();
+      updateExamLobbyUI();
+      showToast(`${newQ.course} に自作問題を追加しました！`, "success");
+    }
+
+    function resetProgressConfirm() {
+      showConfirm(
+        "学習進捗のリセット",
+        "ロードマップ・資格・ハンズオン課題のチェック状態をすべて未完了に戻しますか？（学習メモは削除されません）",
+        () => {
+          appState.checkedItems = {};
+          saveState();
+          renderRoadmap();
+          renderLabs();
+          updateProgressStats();
+          showToast("進捗データをリセットしました", "info");
+        }
+      );
+    }
+
+    // =========================================================================
+    // 2. サービス対照表レンダリング
+    // =========================================================================
+
+    function renderMatrix() {
+      const keyword = document.getElementById("matrix-search").value.trim().toLowerCase();
+      const category = document.getElementById("matrix-category").value;
+
+      const filtered = MATRIX_DATA.filter(row => {
+        const matchCat = category === "all" || row.category === category;
+        const matchText = !keyword ||
+          row.category.toLowerCase().includes(keyword) ||
+          row.onprem.toLowerCase().includes(keyword) ||
+          row.azure.toLowerCase().includes(keyword) ||
+          row.aws.toLowerCase().includes(keyword) ||
+          row.note.toLowerCase().includes(keyword);
+        return matchCat && matchText;
+      });
+
+      const tbody = document.getElementById("matrix-tbody");
+      const empty = document.getElementById("matrix-empty");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      tbody.innerHTML = filtered.map(row => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="p-4 align-top">
+            <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              ${escapeHtml(row.category)}
+            </span>
+          </td>
+          <td class="p-4 align-top font-medium text-slate-800 dark:text-slate-200">${escapeHtml(row.onprem)}</td>
+          <td class="p-4 align-top font-semibold text-azure dark:text-sky-400">${escapeHtml(row.azure)}</td>
+          <td class="p-4 align-top font-semibold text-aws dark:text-amber-400">${escapeHtml(row.aws)}</td>
+          <td class="p-4 align-top text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${escapeHtml(row.note)}</td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 3. ハンズオン実践課題レンダリング
+    // =========================================================================
+
+    function renderLabs() {
+      const grid = document.getElementById("labs-grid");
+      const completedCount = LABS_DATA.filter(l => appState.checkedItems[l.id]).length;
+      document.getElementById("labs-completed-count").textContent = `${completedCount} / ${LABS_DATA.length}`;
+
+      grid.innerHTML = LABS_DATA.map(lab => {
+        const done = !!appState.checkedItems[lab.id];
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border ${done ? 'border-emerald-500/50' : 'border-slate-200 dark:border-slate-800'} shadow-sm flex flex-col justify-between transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1.5">
+                  ${lab.clouds.map(c => c === 'Azure'
+                    ? `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-azure-bg text-azure">Azure</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-aws-bg text-aws">AWS</span>`
+                  ).join("")}
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(lab.level)}</span>
+                </div>
+                <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  <i class="fa-regular fa-clock mr-1"></i>${escapeHtml(lab.time)}
+                </span>
+              </div>
+
+              <h3 class="font-bold text-base mb-2 ${done ? 'text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(lab.title)}</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">${escapeHtml(lab.summary)}</p>
+
+              <!-- 構築ステップ -->
+              <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 mb-4 border border-slate-200/60 dark:border-slate-700/60">
+                <h4 class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">構築ステップ：</h4>
+                <ol class="list-decimal list-inside space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  ${lab.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+                </ol>
+              </div>
+
+              <!-- 学習ポイント・コスト -->
+              <div class="space-y-1.5 text-xs mb-5">
+                <div class="flex items-start gap-2 text-slate-600 dark:text-slate-400">
+                  <i class="fa-solid fa-lightbulb text-amber-500 mt-0.5"></i>
+                  <span><strong>学習ポイント：</strong>${escapeHtml(lab.points)}</span>
+                </div>
+                <div class="flex items-start gap-2 text-slate-600 dark:text-slate-400">
+                  <i class="fa-solid fa-coins text-emerald-500 mt-0.5"></i>
+                  <span><strong>コスト目安：</strong>${escapeHtml(lab.cost)}</span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="toggleCheckItem('${lab.id}')" class="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 ${done
+              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+              : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'}">
+              <i class="fa-solid ${done ? 'fa-circle-check' : 'fa-check'}"></i>
+              <span>${done ? 'ハンズオン完了済み（クリックで解除）' : '完了にする'}</span>
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 4. チートシート & 個人用学習メモ
+    // =========================================================================
+
+    function switchCheatsheetMode(mode) {
+      appState.cheatsheetMode = mode;
+      saveState();
+
+      const btnPs = document.getElementById("btn-cs-ps");
+      const btnCli = document.getElementById("btn-cs-cli");
+      if (mode === "ps") {
+        btnPs.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm transition";
+        btnCli.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 transition";
+      } else {
+        btnCli.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 shadow-sm transition";
+        btnPs.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 transition";
+      }
+      renderCheatsheet();
+    }
+
+    function renderCheatsheet() {
+      const list = CHEATSHEET_DATA[appState.cheatsheetMode] || CHEATSHEET_DATA.ps;
+      const grid = document.getElementById("cheatsheet-grid");
+
+      grid.innerHTML = list.map(item => `
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+          <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>${escapeHtml(item.task)}</span>
+          </h3>
+          <!-- Azure Command -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-azure mb-1">
+              <span>Azure</span>
+              <button onclick="copyText(${JSON.stringify(item.azure)})" class="hover:underline flex items-center gap-1">
+                <i class="fa-regular fa-copy"></i> コピー
+              </button>
+            </div>
+            <pre class="p-2.5 rounded-lg bg-slate-900 text-sky-300 font-mono text-xs overflow-x-auto leading-relaxed">${escapeHtml(item.azure)}</pre>
+          </div>
+          <!-- AWS Command -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-aws mb-1">
+              <span>AWS</span>
+              <button onclick="copyText(${JSON.stringify(item.aws)})" class="hover:underline flex items-center gap-1">
+                <i class="fa-regular fa-copy"></i> コピー
+              </button>
+            </div>
+            <pre class="p-2.5 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs overflow-x-auto leading-relaxed">${escapeHtml(item.aws)}</pre>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setNoteTagFilter(tag) {
+      appState.noteTagFilter = tag;
+      document.querySelectorAll(".note-filter-btn").forEach(btn => {
+        if (btn.dataset.tag === tag) {
+          btn.className = "note-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-azure text-white transition";
+        } else {
+          btn.className = "note-filter-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition";
+        }
+      });
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const keyword = document.getElementById("note-search").value.trim().toLowerCase();
+      const tagFilter = appState.noteTagFilter;
+
+      const filtered = appState.notes.filter(n => {
+        const matchTag = tagFilter === "all" || n.tag === tagFilter;
+        const matchText = !keyword ||
+          n.title.toLowerCase().includes(keyword) ||
+          n.content.toLowerCase().includes(keyword);
+        return matchTag && matchText;
+      });
+
+      const grid = document.getElementById("notes-grid");
+      const empty = document.getElementById("notes-empty");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+
+      empty.classList.add("hidden");
+      const tagColors = {
+        "Azure": "bg-azure-bg text-azure",
+        "AWS": "bg-aws-bg text-aws",
+        "Windows連携": "bg-indigo-500/10 text-indigo-500",
+        "ネットワーク": "bg-emerald-500/10 text-emerald-500",
+        "資格対策": "bg-amber-500/10 text-amber-500"
+      };
+
+      grid.innerHTML = filtered.map(note => `
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${tagColors[note.tag] || 'bg-slate-200 text-slate-700'}">
+                ${escapeHtml(note.tag)}
+              </span>
+              <div class="flex items-center gap-1">
+                <button onclick="openNoteModal('${note.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-azure hover:bg-slate-200/60 dark:hover:bg-slate-700 transition" title="編集">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="deleteNoteConfirm('${note.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition" title="削除">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </div>
+            <h3 class="font-bold text-sm mb-2">${escapeHtml(note.title)}</h3>
+            <pre class="text-xs font-mono text-slate-600 dark:text-slate-300 whitespace-pre-wrap bg-white dark:bg-slate-900/90 p-3 rounded-xl border border-slate-200/60 dark:border-slate-800 leading-relaxed">${escapeHtml(note.content)}</pre>
+          </div>
+          <div class="mt-3 text-[11px] text-slate-400 text-right font-mono">
+            更新: ${escapeHtml(note.updatedAt)}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openNoteModal(noteId = null) {
+      const modal = document.getElementById("note-modal");
+      const titleEl = document.getElementById("note-modal-title");
+      const idInput = document.getElementById("note-id");
+      const titleInput = document.getElementById("note-title");
+      const tagInput = document.getElementById("note-tag");
+      const contentInput = document.getElementById("note-content");
+
+      if (noteId) {
+        const target = appState.notes.find(n => n.id === noteId);
+        if (!target) return;
+        titleEl.textContent = "学習メモの編集";
+        idInput.value = target.id;
+        titleInput.value = target.title;
+        tagInput.value = target.tag;
+        contentInput.value = target.content;
+      } else {
+        titleEl.textContent = "新規学習メモの作成";
+        idInput.value = "";
+        titleInput.value = "";
+        tagInput.value = "Azure";
+        contentInput.value = "";
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeNoteModal() {
+      const modal = document.getElementById("note-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveNote(e) {
+      e.preventDefault();
+      const id = document.getElementById("note-id").value;
+      const title = document.getElementById("note-title").value.trim();
+      const tag = document.getElementById("note-tag").value;
+      const content = document.getElementById("note-content").value.trim();
+
+      const now = new Date();
+      const timestamp = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+      if (id) {
+        const idx = appState.notes.findIndex(n => n.id === id);
+        if (idx !== -1) {
+          appState.notes[idx] = { ...appState.notes[idx], title, tag, content, updatedAt: timestamp };
+        }
+        showToast("学習メモを更新しました", "success");
+      } else {
+        appState.notes.unshift({
+          id: "note-" + Date.now(),
+          title,
+          tag,
+          content,
+          updatedAt: timestamp
+        });
+        showToast("新しい学習メモを追加しました", "success");
+      }
+
+      saveState();
+      closeNoteModal();
+      renderNotes();
+    }
+
+    function deleteNoteConfirm(noteId) {
+      showConfirm("メモの削除", "この学習メモを削除してもよろしいですか？", () => {
+        appState.notes = appState.notes.filter(n => n.id !== noteId);
+        saveState();
+        renderNotes();
+        showToast("メモを削除しました", "info");
+      });
+    }
+
+    // =========================================================================
+    // 5. 厳選リソースリンク集レンダリング
+    // =========================================================================
+
+    function renderResources() {
+      const container = document.getElementById("resources-container");
+      container.innerHTML = RESOURCES_DATA.map(group => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="font-bold text-base flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
+            <i class="${group.icon} text-lg"></i>
+            <span>${escapeHtml(group.category)}</span>
+          </h3>
+          <div class="space-y-3">
+            ${group.links.map(link => `
+              <a href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 transition group">
+                <div class="flex items-center justify-between gap-2 font-semibold text-sm text-slate-800 dark:text-slate-100 group-hover:text-azure transition">
+                  <span>${escapeHtml(link.title)}</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-xs text-slate-400"></i>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
+                  ${escapeHtml(link.desc)}
+                </p>
+              </a>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // JSON バックアップ・エクスポート / インポート機能
+    // =========================================================================
+
+    function exportData() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `winops_cloud_study_${dateStr}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("学習データをJSONファイルとして保存しました", "success");
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && typeof imported === "object") {
+            appState = { ...appState, ...imported };
+            saveState();
+            initApp();
+            showToast("JSONファイルから学習データを復元しました", "success");
+          } else {
+            throw new Error("Invalid format");
+          }
+        } catch (err) {
+          showToast("JSONファイルの読み込みに失敗しました", "error");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 初期化エントリーポイント
+    // =========================================================================
+
+    function initApp() {
+      loadState();
+      applyTheme();
+      switchTab(appState.activeTab || "roadmap");
+      renderRoadmap();
+      updateProgressStats();
+      updateExamLobbyUI();
+      renderMatrix();
+      renderLabs();
+      switchCheatsheetMode(appState.cheatsheetMode || "ps");
+      renderNotes();
+      renderResources();
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
